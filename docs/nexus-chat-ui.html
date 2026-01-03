@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRAE Chat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* 侧边栏样式 */
+        .sidebar {
+            width: 80px;
+            background-color: #1e1e1e;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            border-right: 1px solid #2d2d2d;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar:hover {
+            width: 240px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background-color: #3b82f6;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            cursor: pointer;
+        }
+
+        .sidebar:hover .logo {
+            width: 180px;
+        }
+
+        .nav-menu {
+            list-style: none;
+            width: 100%;
+        }
+
+        .nav-item {
+            margin-bottom: 10px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: #a0a0a0;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            margin: 0 10px;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background-color: #3b82f6;
+            color: #ffffff;
+        }
+
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-text {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .sidebar:hover .nav-text {
+            opacity: 1;
+        }
+
+        .user-profile {
+            margin-top: auto;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #4b5563;
+            margin-right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .user-info {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar:hover .user-info {
+            opacity: 1;
+        }
+
+        .username {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .status {
+            font-size: 12px;
+            color: #10b981;
+        }
+
+        /* 主内容区样式 */
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* 聊天列表样式 */
+        .chat-list {
+            width: 320px;
+            background-color: #1e1e1e;
+            border-right: 1px solid #2d2d2d;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            padding: 20px;
+            border-bottom: 1px solid #2d2d2d;
+        }
+
+        .chat-header h2 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .search-bar {
+            margin-top: 16px;
+            position: relative;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 12px 16px 12px 40px;
+            background-color: #2d2d2d;
+            border: none;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 14px;
+        }
+
+        .search-bar input::placeholder {
+            color: #6b7280;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6b7280;
+        }
+
+        .chats {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid #2d2d2d;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .chat-item:hover {
+            background-color: #2d2d2d;
+        }
+
+        .chat-item.active {
+            background-color: #374151;
+        }
+
+        .chat-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background-color: #4b5563;
+            margin-right: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .online-indicator {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 12px;
+            height: 12px;
+            background-color: #10b981;
+            border: 2px solid #1e1e1e;
+            border-radius: 50%;
+        }
+
+        .chat-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .chat-name {
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            color: #ffffff;
+        }
+
+        .chat-preview {
+            font-size: 13px;
+            color: #a0a0a0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-time {
+            font-size: 12px;
+            color: #6b7280;
+            margin-left: 12px;
+        }
+
+        /* 聊天窗口样式 */
+        .chat-window {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #121212;
+        }
+
+        .chat-window-header {
+            padding: 20px;
+            border-bottom: 1px solid #2d2d2d;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-participant {
+            display: flex;
+            align-items: center;
+        }
+
+        .chat-participant-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            background-color: #4b5563;
+            margin-right: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .chat-participant-info h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .chat-participant-status {
+            font-size: 13px;
+            color: #10b981;
+        }
+
+        .chat-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .action-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background-color: #2d2d2d;
+            border: none;
+            color: #a0a0a0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .action-btn:hover {
+            background-color: #3b82f6;
+            color: #ffffff;
+        }
+
+        .messages-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            max-width: 70%;
+            display: flex;
+            gap: 12px;
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background-color: #4b5563;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .message-content {
+            background-color: #2d2d2d;
+            padding: 12px 16px;
+            border-radius: 16px;
+            position: relative;
+        }
+
+        .message.sent .message-content {
+            background-color: #3b82f6;
+        }
+
+        .message-text {
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 4px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #9ca3af;
+            text-align: right;
+        }
+
+        .message.sent .message-time {
+            color: #e0e7ff;
+        }
+
+        /* 消息输入区域样式 */
+        .message-input-area {
+            padding: 20px;
+            border-top: 1px solid #2d2d2d;
+            background-color: #1e1e1e;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .input-tools {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .tool-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background-color: #2d2d2d;
+            border: none;
+            color: #a0a0a0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tool-btn:hover {
+            background-color: #3b82f6;
+            color: #ffffff;
+        }
+
+        .message-input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .message-input {
+            width: 100%;
+            padding: 16px 60px 16px 20px;
+            background-color: #2d2d2d;
+            border: none;
+            border-radius: 24px;
+            color: #ffffff;
+            font-size: 14px;
+            resize: none;
+            min-height: 56px;
+            max-height: 120px;
+            outline: none;
+        }
+
+        .message-input::placeholder {
+            color: #6b7280;
+        }
+
+        .send-btn {
+            position: absolute;
+            right: 8px;
+            bottom: 8px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #3b82f6;
+            border: none;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-btn:hover {
+            background-color: #2563eb;
+            transform: scale(1.05);
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1e1e1e;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 80px;
+            }
+
+            .sidebar:hover {
+                width: 200px;
+            }
+
+            .chat-list {
+                width: 280px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 60px;
+            }
+
+            .chat-list {
+                width: 100%;
+                position: absolute;
+                left: 60px;
+                right: 0;
+                top: 0;
+                bottom: 0;
+                z-index: 10;
+                transform: translateX(0);
+                transition: transform 0.3s ease;
+            }
+
+            .chat-list.hidden {
+                transform: translateX(-100%);
+            }
+
+            .chat-window {
+                width: 100%;
+            }
+        }
+
+        /* 动画效果 */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message {
+            animation: fadeIn 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="logo">N</div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="#" class="nav-link active">
+                        <div class="nav-icon">💬</div>
+                        <span class="nav-text">消息</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link">
+                        <div class="nav-icon">👥</div>
+                        <span class="nav-text">联系人</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link">
+                        <div class="nav-icon">👤</div>
+                        <span class="nav-text">我的</span>
+                    </a>
+                </li>
+            </ul>
+            <div class="user-profile">
+                <div class="avatar">U</div>
+                <div class="user-info">
+                    <div class="username">用户名</div>
+                    <div class="status">在线</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 聊天列表 -->
+            <section class="chat-list">
+                <div class="chat-header">
+                    <h2>消息</h2>
+                    <div class="search-bar">
+                        <div class="search-icon">🔍</div>
+                        <input type="text" placeholder="搜索消息...">
+                    </div>
+                </div>
+                <div class="chats">
+                    <div class="chat-item active">
+                        <div class="chat-avatar">
+                            A
+                            <div class="online-indicator"></div>
+                        </div>
+                        <div class="chat-info">
+                            <div class="chat-name">Alice</div>
+                            <div class="chat-preview">你好，最近怎么样？</div>
+                        </div>
+                        <div class="chat-time">10:30</div>
+                    </div>
+                    <div class="chat-item">
+                        <div class="chat-avatar">B</div>
+                        <div class="chat-info">
+                            <div class="chat-name">Bob</div>
+                            <div class="chat-preview">明天的会议准备得怎么样了？</div>
+                        </div>
+                        <div class="chat-time">昨天</div>
+                    </div>
+                    <div class="chat-item">
+                        <div class="chat-avatar">T</div>
+                        <div class="chat-info">
+                            <div class="chat-name">技术团队</div>
+                            <div class="chat-preview">[群公告] 下周将进行系统升级...</div>
+                        </div>
+                        <div class="chat-time">周三</div>
+                    </div>
+                    <div class="chat-item">
+                        <div class="chat-avatar">C</div>
+                        <div class="chat-info">
+                            <div class="chat-name">Charlie</div>
+                            <div class="chat-preview">项目文档已经更新，请查收。</div>
+                        </div>
+                        <div class="chat-time">上周</div>
+                    </div>
+                    <div class="chat-item">
+                        <div class="chat-avatar">D</div>
+                        <div class="chat-info">
+                            <div class="chat-name">Diana</div>
+                            <div class="chat-preview">周末有什么安排吗？</div>
+                        </div>
+                        <div class="chat-time">10/20</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 聊天窗口 -->
+            <section class="chat-window">
+                <div class="chat-window-header">
+                    <div class="chat-participant">
+                        <div class="chat-participant-avatar">A</div>
+                        <div class="chat-participant-info">
+                            <h3>Alice</h3>
+                            <div class="chat-participant-status">在线</div>
+                        </div>
+                    </div>
+                    <div class="chat-actions">
+                        <button class="action-btn" title="语音通话">📞</button>
+                        <button class="action-btn" title="视频通话">📹</button>
+                        <button class="action-btn" title="更多">⋮</button>
+                    </div>
+                </div>
+                
+                <div class="messages-container">
+                    <div class="message received">
+                        <div class="message-avatar">A</div>
+                        <div class="message-content">
+                            <div class="message-text">你好，最近怎么样？</div>
+                            <div class="message-time">10:30</div>
+                        </div>
+                    </div>
+                    <div class="message sent">
+                        <div class="message-avatar">U</div>
+                        <div class="message-content">
+                            <div class="message-text">我很好，谢谢！你呢？</div>
+                            <div class="message-time">10:31</div>
+                        </div>
+                    </div>
+                    <div class="message received">
+                        <div class="message-avatar">A</div>
+                        <div class="message-content">
+                            <div class="message-text">我也不错。最近在忙什么项目？</div>
+                            <div class="message-time">10:32</div>
+                        </div>
+                    </div>
+                    <div class="message sent">
+                        <div class="message-avatar">U</div>
+                        <div class="message-content">
+                            <div class="message-text">我正在开发一个新的聊天应用，叫TRAE Chat。</div>
+                            <div class="message-time">10:33</div>
+                        </div>
+                    </div>
+                    <div class="message sent">
+                        <div class="message-avatar">U</div>
+                        <div class="message-content">
+                            <div class="message-text">它采用了极简的深色设计，注重用户体验。</div>
+                            <div class="message-time">10:33</div>
+                        </div>
+                    </div>
+                    <div class="message received">
+                        <div class="message-avatar">A</div>
+                        <div class="message-content">
+                            <div class="message-text">听起来很有趣！什么时候可以体验一下？</div>
+                            <div class="message-time">10:34</div>
+                        </div>
+                    </div>
+                    <div class="message sent">
+                        <div class="message-avatar">U</div>
+                        <div class="message-content">
+                            <div class="message-text">很快就会发布了，到时候一定邀请你体验！</div>
+                            <div class="message-time">10:35</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="message-input-area">
+                    <div class="input-container">
+                        <div class="input-tools">
+                            <button class="tool-btn" title="表情">😊</button>
+                            <button class="tool-btn" title="图片">🖼️</button>
+                        </div>
+                        <div class="message-input-wrapper">
+                            <textarea class="message-input" placeholder="输入消息..."></textarea>
+                            <button class="send-btn" title="发送">➤</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // 简单的交互功能
+        document.addEventListener('DOMContentLoaded', function() {
+            // 聊天列表点击事件
+            const chatItems = document.querySelectorAll('.chat-item');
+            chatItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    chatItems.forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+
+            // 发送消息功能
+            const messageInput = document.querySelector('.message-input');
+            const sendBtn = document.querySelector('.send-btn');
+            const messagesContainer = document.querySelector('.messages-container');
+
+            function sendMessage() {
+                const content = messageInput.value.trim();
+                if (content) {
+                    const now = new Date();
+                    const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    
+                    const messageElement = document.createElement('div');
+                    messageElement.className = 'message sent';
+                    messageElement.innerHTML = `
+                        <div class="message-avatar">U</div>
+                        <div class="message-content">
+                            <div class="message-text">${content}</div>
+                            <div class="message-time">${time}</div>
+                        </div>
+                    `;
+                    
+                    messagesContainer.appendChild(messageElement);
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    messageInput.value = '';
+                    messageInput.style.height = 'auto';
+                }
+            }
+
+            sendBtn.addEventListener('click', sendMessage);
+            
+            messageInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // 自动调整输入框高度
+            messageInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+            });
+        });
+    </script>
+</body>
+</html>

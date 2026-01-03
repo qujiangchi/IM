@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat App UI - Linear Bento Style</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #101010;
+            --bg-secondary: #1A1A1A;
+            --bg-tertiary: #252525;
+            --bg-hover: #2A2A2A;
+            --bg-active: #2D2D2D;
+            --text-primary: #FFFFFF;
+            --text-secondary: #A1A1AA;
+            --text-tertiary: #71717A;
+            --border-color: #2D2D2D;
+            --primary-color: #5E6AD2;
+            --primary-hover: #6E79E4;
+            --success-color: #10B981;
+            --warning-color: #F59E0B;
+            --danger-color: #EF4444;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --bento-gap: 8px;
+            --bento-padding: 16px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.5;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            padding: var(--bento-gap);
+            gap: var(--bento-gap);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 80px;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: var(--bento-padding) 0;
+            gap: 8px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-item {
+            width: 52px;
+            height: 52px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+            background-color: transparent;
+            border: 1px solid transparent;
+        }
+
+        .nav-item:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+
+        .nav-item.active {
+            background-color: var(--primary-color);
+            color: var(--text-primary);
+            border-color: var(--primary-color);
+        }
+
+        .nav-item svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .sidebar-divider {
+            width: 40px;
+            height: 1px;
+            background-color: var(--border-color);
+            margin: 8px 0;
+        }
+
+        /* Conversation List */
+        .conversation-list {
+            width: 320px;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .conversation-header {
+            padding: var(--bento-padding);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .conversation-header h2 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 16px 12px 44px;
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: all 0.2s ease;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            background-color: var(--bg-active);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2), 0 0 0 2px rgba(94, 106, 210, 0.2);
+        }
+
+        .search-box svg {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            color: var(--text-tertiary);
+        }
+
+        .conversations {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .conversations::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .conversations::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .conversations::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+            border: 2px solid var(--bg-secondary);
+        }
+
+        .conversations::-webkit-scrollbar-thumb:hover {
+            background: var(--text-tertiary);
+        }
+
+        .conversation-item {
+            padding: 16px var(--bento-padding);
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            gap: 12px;
+            background-color: transparent;
+        }
+
+        .conversation-item:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .conversation-item.active {
+            background-color: var(--bg-tertiary);
+        }
+
+        .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+            flex-shrink: 0;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+        }
+
+        .avatar.team {
+            background: linear-gradient(135deg, var(--success-color), #34D399);
+        }
+
+        .avatar.online::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 12px;
+            height: 12px;
+            background-color: var(--success-color);
+            border: 2px solid var(--bg-secondary);
+            border-radius: 50%;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+        }
+
+        .avatar.bento-style {
+            border: 1px solid var(--border-color);
+        }
+
+        .conversation-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .conversation-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .conversation-name {
+            font-weight: 500;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .conversation-time {
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        .conversation-preview {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .preview-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+        }
+
+        .unread-count {
+            background-color: var(--primary-color);
+            color: var(--text-primary);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 12px;
+            min-width: 20px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Chat Window */
+        .chat-window {
+            flex: 1;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: var(--bento-padding);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--bg-secondary);
+        }
+
+        .chat-contact-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-contact-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-contact-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .chat-contact-status {
+            font-size: 13px;
+            color: var(--success-color);
+        }
+
+        .chat-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .chat-action-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+            background-color: transparent;
+            border: 1px solid transparent;
+        }
+
+        .chat-action-btn:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+
+        .chat-action-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: var(--bento-padding);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background-color: var(--bg-primary);
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+            border: 2px solid var(--bg-primary);
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: var(--text-tertiary);
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            max-width: 80%;
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 12px;
+            flex-shrink: 0;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        .message-content {
+            flex: 1;
+        }
+
+        .message-bubble {
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            line-height: 1.4;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid transparent;
+        }
+
+        .message.received .message-bubble {
+            background-color: var(--bg-secondary);
+            border-color: var(--border-color);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.sent .message-bubble {
+            background-color: var(--primary-color);
+            color: var(--text-primary);
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            margin-top: 6px;
+            text-align: right;
+        }
+
+        .message.received .message-time {
+            text-align: left;
+        }
+
+        .message-system {
+            align-self: center;
+            max-width: none;
+        }
+
+        .message-system .message-bubble {
+            background-color: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-size: 12px;
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            border-color: var(--border-color);
+        }
+
+        /* Chat Input */
+        .chat-input-container {
+            padding: var(--bento-padding);
+            background-color: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            transition: all 0.2s ease;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .chat-input-wrapper:focus-within {
+            border-color: var(--primary-color);
+            background-color: var(--bg-active);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2), 0 0 0 2px rgba(94, 106, 210, 0.2);
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 8px;
+            margin-right: 4px;
+        }
+
+        .input-action-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+            background-color: transparent;
+            border: 1px solid transparent;
+        }
+
+        .input-action-btn:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: var(--border-color);
+        }
+
+        .input-action-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: inherit;
+            resize: none;
+            min-height: 20px;
+            max-height: 120px;
+            overflow-y: auto;
+            line-height: 1.5;
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            background-color: var(--primary-color);
+            color: var(--text-primary);
+            border: 1px solid var(--primary-color);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .send-btn:hover {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .send-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <svg viewBox="0 0 32 32" fill="currentColor">
+                    <path d="M16 2C8.268 2 2 8.268 2 16s6.268 14 14 14 14-6.268 14-14S23.732 2 16 2zm0 2c6.627 0 12 5.373 12 12s-5.373 12-12 12S4 22.627 4 16 9.373 4 16 4zm-2 16h4v4h-4v-4zm0-8h4v12h-4V12zm8 4h4v8h-4v-8z"/>
+                </svg>
+            </div>
+            
+            <div class="nav-item active">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/>
+                </svg>
+            </div>
+            
+            <div class="nav-item">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                </svg>
+            </div>
+            
+            <div class="nav-item">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                </svg>
+            </div>
+            
+            <div class="nav-item">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 10h2v7H7zm4-3h2v10h-2zm4 6h2v4h-2z"/>
+                </svg>
+            </div>
+            
+            <div class="sidebar-divider"></div>
+            
+            <div class="nav-item">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                </svg>
+            </div>
+            
+            <div class="nav-item">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2V9h2v8zm-2-6h2V5h-2v6zm4 6h-2v-4h2v4zm2-6h-2V5h-2v6h4z"/>
+                </svg>
+            </div>
+        </aside>
+
+        <!-- Conversation List -->
+        <aside class="conversation-list">
+            <div class="conversation-header">
+                <h2>Messages</h2>
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                    </svg>
+                    <input type="text" placeholder="Search conversations...">
+                </div>
+            </div>
+            
+            <div class="conversations">
+                <div class="conversation-item active">
+                    <div class="avatar online bento-style" style="position: relative;">JD</div>
+                    <div class="conversation-info">
+                        <div class="conversation-header-row">
+                            <div class="conversation-name">John Doe</div>
+                            <div class="conversation-time">10:30 AM</div>
+                        </div>
+                        <div class="conversation-preview">
+                            <div class="preview-text">Hey, how's the project going?</div>
+                            <div class="unread-count">3</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="conversation-item">
+                    <div class="avatar team bento-style">T</div>
+                    <div class="conversation-info">
+                        <div class="conversation-header-row">
+                            <div class="conversation-name">Team Discussion</div>
+                            <div class="conversation-time">Yesterday</div>
+                        </div>
+                        <div class="conversation-preview">
+                            <div class="preview-text">The new feature is ready for testing</div>
+                            <div class="unread-count">12</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="conversation-item">
+                    <div class="avatar bento-style">SJ</div>
+                    <div class="conversation-info">
+                        <div class="conversation-header-row">
+                            <div class="conversation-name">Sarah Johnson</div>
+                            <div class="conversation-time">Yesterday</div>
+                        </div>
+                        <div class="conversation-preview">
+                            <div class="preview-text">Thanks for the update! 😊</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="conversation-item">
+                    <div class="avatar bento-style">MK</div>
+                    <div class="conversation-info">
+                        <div class="conversation-header-row">
+                            <div class="conversation-name">Mike Chen</div>
+                            <div class="conversation-time">2 days ago</div>
+                        </div>
+                        <div class="conversation-preview">
+                            <div class="preview-text">Let's sync up next week</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="conversation-item">
+                    <div class="avatar team bento-style">D</div>
+                    <div class="conversation-info">
+                        <div class="conversation-header-row">
+                            <div class="conversation-name">Design Team</div>
+                            <div class="conversation-time">3 days ago</div>
+                        </div>
+                        <div class="conversation-preview">
+                            <div class="preview-text">Updated mockups are in Figma</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="conversation-item">
+                    <div class="avatar bento-style">AL</div>
+                    <div class="conversation-info">
+                        <div class="conversation-header-row">
+                            <div class="conversation-name">Alex Rodriguez</div>
+                            <div class="conversation-time">5 days ago</div>
+                        </div>
+                        <div class="conversation-preview">
+                            <div class="preview-text">Great work on the presentation!</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Chat Window -->
+        <main class="chat-window">
+            <div class="chat-header">
+                <div class="chat-contact-info">
+                    <div class="avatar online bento-style" style="position: relative;">JD</div>
+                    <div class="chat-contact-details">
+                        <div class="chat-contact-name">John Doe</div>
+                        <div class="chat-contact-status">Online</div>
+                    </div>
+                </div>
+                <div class="chat-actions">
+                    <div class="chat-action-btn">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
+                        </svg>
+                    </div>
+                    <div class="chat-action-btn">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                        </svg>
+                    </div>
+                    <div class="chat-action-btn">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-messages">
+                <div class="message message-system">
+                    <div class="message-content">
+                        <div class="message-bubble">Today, 10:00 AM</div>
+                    </div>
+                </div>
+                
+                <div class="message received">
+                    <div class="message-avatar">JD</div>
+                    <div class="message-content">
+                        <div class="message-bubble">Hey there! How's the project coming along?</div>
+                        <div class="message-time">10:15 AM</div>
+                    </div>
+                </div>
+                
+                <div class="message sent">
+                    <div class="message-avatar">ME</div>
+                    <div class="message-content">
+                        <div class="message-bubble">Hi John! It's going well, I just finished the main functionality. Need to do some testing tomorrow.</div>
+                        <div class="message-time">10:18 AM</div>
+                    </div>
+                </div>
+                
+                <div class="message received">
+                    <div class="message-avatar">JD</div>
+                    <div class="message-content">
+                        <div class="message-bubble">Great! Do you need any help with the testing?</div>
+                        <div class="message-time">10:20 AM</div>
+                    </div>
+                </div>
+                
+                <div class="message sent">
+                    <div class="message-avatar">ME</div>
+                    <div class="message-content">
+                        <div class="message-bubble">That would be awesome! I was planning to test the API endpoints first, then the UI components.</div>
+                        <div class="message-time">10:22 AM</div>
+                    </div>
+                </div>
+                
+                <div class="message received">
+                    <div class="message-avatar">JD</div>
+                    <div class="message-content">
+                        <div class="message-bubble">Perfect, I can help with the API testing. Let me know when you're ready tomorrow.</div>
+                        <div class="message-time">10:30 AM</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-input-container">
+                <div class="chat-input-wrapper">
+                    <div class="input-actions">
+                        <div class="input-action-btn">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M21 15v4c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2zm-11-2h10v2H10v-2zm0-4h10v2H10V7zm-3 4H5v-2h2v2zm0-4H5V7h2v2z"/>
+                            </svg>
+                        </div>
+                        <div class="input-action-btn">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                            </svg>
+                        </div>
+                        <div class="input-action-btn">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <textarea class="chat-input" placeholder="Type a message..." rows="1"></textarea>
+                    <button class="send-btn">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
