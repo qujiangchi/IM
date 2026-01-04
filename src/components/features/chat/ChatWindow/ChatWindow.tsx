@@ -3,6 +3,7 @@ import { cn } from '@/utils/cn'
 import { Avatar } from '@/components/ui/Avatar'
 import { IconButton } from '@/components/ui/IconButton'
 import { Loading } from '@/components/ui/Loading'
+import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer'
 import { MessageInput } from '../MessageInput'
 
 export interface ChatMessage {
@@ -11,6 +12,8 @@ export interface ChatMessage {
   timestamp: string
   isOwn: boolean
   status?: 'sending' | 'sent' | 'delivered' | 'read'
+  senderName?: string
+  senderAvatar?: string
 }
 
 export interface ChatConversation {
@@ -109,7 +112,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   }
 
   return (
-    <div className={cn('flex-1 flex flex-col bg-bg-primary', className)}>
+    <div className={cn('flex flex-col h-full bg-bg-primary', className)}>
       {/* 头部 */}
       <div
         className={cn(
@@ -146,8 +149,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         </div>
       </div>
 
-      {/* 消息列表 */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-4">
+      {/* 消息列表 - 使用 flex-1 和 min-h-0 确保滚动正常 */}
+      <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
             <Loading size="lg" variant="dots" />
@@ -164,30 +167,56 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               <div
                 key={message.id}
                 className={cn(
-                  'flex',
-                  message.isOwn ? 'justify-end' : 'justify-start'
+                  'flex gap-3',
+                  message.isOwn ? 'flex-row-reverse' : 'flex-row'
                 )}
               >
-                <div
-                  className={cn(
-                    'max-w-[70%] px-4 py-3 rounded-2xl',
-                    message.isOwn
-                      ? 'bg-accent text-white rounded-br-sm'
-                      : 'bg-bg-secondary text-text-primary rounded-bl-sm'
-                  )}
-                >
-                  <p className="text-sm break-words">{message.content}</p>
-                  <div className={cn(
-                    'flex items-center gap-1 mt-1',
-                    message.isOwn ? 'justify-end' : 'justify-start'
-                  )}>
-                    <span className={cn(
-                      'text-xs',
-                      message.isOwn ? 'text-white/70' : 'text-text-muted'
-                    )}>
-                      {message.timestamp}
+                {/* 头像 - 只显示对方的 */}
+                {!message.isOwn && (
+                  <Avatar
+                    src={message.senderAvatar}
+                    name={message.senderName || '用户'}
+                    size="sm"
+                    className="flex-shrink-0 mt-1"
+                  />
+                )}
+
+                <div className={cn(
+                  'flex flex-col max-w-[70%]',
+                  message.isOwn ? 'items-end' : 'items-start'
+                )}>
+                  {/* 发送者名称 - 只显示对方的 */}
+                  {!message.isOwn && message.senderName && (
+                    <span className="text-xs text-text-secondary mb-1 px-1">
+                      {message.senderName}
                     </span>
-                    {message.isOwn && <MessageStatus status={message.status} />}
+                  )}
+
+                  {/* 消息气泡 */}
+                  <div
+                    className={cn(
+                      'min-w-[80px] px-4 py-3 rounded-2xl',
+                      message.isOwn
+                        ? 'bg-accent text-white rounded-br-sm'
+                        : 'bg-bg-secondary text-text-primary rounded-bl-sm'
+                    )}
+                  >
+                    <MarkdownRenderer
+                      content={message.content}
+                      isOwn={message.isOwn}
+                    />
+                    <div className={cn(
+                      'flex items-center gap-1 mt-1 flex-shrink-0',
+                      message.isOwn ? 'justify-end' : 'justify-start'
+                    )}>
+                      <span className={cn(
+                        'text-xs whitespace-nowrap',
+                        message.isOwn ? 'text-white/70' : 'text-text-muted'
+                      )}>
+                        {message.timestamp}
+                      </span>
+                      {message.isOwn && <MessageStatus status={message.status} />}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -197,8 +226,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         )}
       </div>
 
-      {/* 输入框 */}
-      <MessageInput onSend={onSendMessage} />
+      {/* 输入框 - 固定在底部 */}
+      <div className="flex-shrink-0">
+        <MessageInput onSend={onSendMessage} />
+      </div>
     </div>
   )
 }

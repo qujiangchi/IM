@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
+import EmojiPicker, { EmojiClickData, Theme } from 'emoji-picker-react'
 import { cn } from '@/utils/cn'
 import { IconButton } from '@/components/ui/IconButton'
 
@@ -39,7 +40,9 @@ export const MessageInput: React.FC<MessageInputProps> = ({
   className,
 }) => {
   const [content, setContent] = useState('')
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const emojiPickerRef = useRef<HTMLDivElement>(null)
 
   const adjustHeight = () => {
     const textarea = textareaRef.current
@@ -52,6 +55,26 @@ export const MessageInput: React.FC<MessageInputProps> = ({
   useEffect(() => {
     adjustHeight()
   }, [content])
+
+  // 点击外部关闭 emoji 选择器
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        emojiPickerRef.current &&
+        !emojiPickerRef.current.contains(event.target as Node)
+      ) {
+        setShowEmojiPicker(false)
+      }
+    }
+
+    if (showEmojiPicker) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [showEmojiPicker])
 
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault()
@@ -69,22 +92,62 @@ export const MessageInput: React.FC<MessageInputProps> = ({
     }
   }
 
+  const handleEmojiClick = (emojiData: EmojiClickData) => {
+    const textarea = textareaRef.current
+    if (textarea) {
+      const start = textarea.selectionStart
+      const end = textarea.selectionEnd
+      const newContent = content.slice(0, start) + emojiData.emoji + content.slice(end)
+      setContent(newContent)
+      // 设置光标位置
+      setTimeout(() => {
+        textarea.selectionStart = textarea.selectionEnd = start + emojiData.emoji.length
+        textarea.focus()
+      }, 0)
+    } else {
+      setContent(content + emojiData.emoji)
+    }
+  }
+
+  const toggleEmojiPicker = () => {
+    setShowEmojiPicker(!showEmojiPicker)
+  }
+
   return (
     <form
       onSubmit={handleSubmit}
       className={cn(
-        'flex items-end gap-2 p-4',
+        'relative flex items-end gap-2 p-4',
         'bg-bg-secondary',
         'border-t border-border-primary',
+        'min-w-0',
         className
       )}
     >
+      {/* Emoji 选择器弹窗 */}
+      {showEmojiPicker && (
+        <div
+          ref={emojiPickerRef}
+          className="absolute bottom-full left-4 mb-2 z-50"
+        >
+          <EmojiPicker
+            onEmojiClick={handleEmojiClick}
+            theme={Theme.DARK}
+            width={320}
+            height={400}
+            searchPlaceholder="搜索表情..."
+            previewConfig={{ showPreview: false }}
+          />
+        </div>
+      )}
+
       <IconButton
         type="button"
         variant="ghost"
         size="md"
         disabled={disabled}
         aria-label="添加附件"
+        className="flex-shrink-0"
       >
         <AttachIcon />
       </IconButton>
@@ -92,6 +155,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({
       <div
         className={cn(
           'flex-1 flex items-end gap-2',
+          'min-w-0',
           'bg-bg-primary',
           'rounded-2xl',
           'px-4 py-2',
@@ -110,11 +174,13 @@ export const MessageInput: React.FC<MessageInputProps> = ({
           rows={1}
           className={cn(
             'flex-1 resize-none',
+            'min-w-0',
             'bg-transparent',
             'text-sm text-text-primary placeholder:text-text-muted',
             'outline-none',
             'min-h-[24px] max-h-[120px]',
-            'py-1'
+            'py-1',
+            'overflow-hidden text-ellipsis'
           )}
         />
         <IconButton
@@ -123,6 +189,8 @@ export const MessageInput: React.FC<MessageInputProps> = ({
           size="sm"
           disabled={disabled}
           aria-label="添加表情"
+          className={cn('flex-shrink-0', showEmojiPicker && 'text-accent')}
+          onClick={toggleEmojiPicker}
         >
           <EmojiIcon />
         </IconButton>
@@ -135,6 +203,7 @@ export const MessageInput: React.FC<MessageInputProps> = ({
         disabled={disabled || !content.trim()}
         aria-label="发送消息"
         className={cn(
+          'flex-shrink-0',
           content.trim() && 'bg-accent text-white hover:bg-accent/90',
           'transition-all duration-200'
         )}

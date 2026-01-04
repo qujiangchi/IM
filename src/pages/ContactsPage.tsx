@@ -102,10 +102,23 @@ export default function ContactsPage() {
   }
 
   const handleStartChat = async (friendId: string) => {
-    if (!user?.id) return
-    const conversation = await createConversation(user.id, friendId)
-    if (conversation) {
-      navigate(`/chat/${conversation.id}`)
+    console.log('[handleStartChat] 开始创建聊天', { userId: user?.id, friendId })
+    if (!user?.id) {
+      console.error('[handleStartChat] 用户未登录')
+      return
+    }
+    try {
+      const conversation = await createConversation(user.id, friendId)
+      console.log('[handleStartChat] createConversation 返回:', conversation)
+      if (conversation) {
+        navigate(`/chat/${conversation.id}`)
+      } else {
+        console.error('[handleStartChat] 创建会话返回 null')
+        setError('创建会话失败，请重试')
+      }
+    } catch (err: any) {
+      console.error('[handleStartChat] 异常:', err)
+      setError(err.message || '创建会话失败')
     }
   }
 
@@ -212,7 +225,14 @@ export default function ContactsPage() {
                         {friend.email}
                       </p>
                     </div>
-                    <Button variant="ghost" size="sm">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleStartChat(friend.id)
+                      }}
+                    >
                       <MessageSquare className="w-4 h-4" />
                     </Button>
                   </div>

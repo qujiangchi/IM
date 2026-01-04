@@ -56,6 +56,42 @@
   .message-bubble:hover {
     @apply scale-[1.01];
   }
+
+  /* Markdown content styles */
+  .markdown-content {
+    @apply break-words;
+  }
+
+  .markdown-content pre {
+    @apply overflow-x-auto my-2;
+  }
+
+  .markdown-content pre code {
+    @apply block p-2 rounded text-xs font-mono;
+  }
+
+  .markdown-content > *:first-child {
+    @apply mt-0;
+  }
+
+  .markdown-content > *:last-child {
+    @apply mb-0;
+  }
+
+  /* Emoji picker custom styles */
+  .EmojiPickerReact {
+    --epr-bg-color: var(--bg-secondary) !important;
+    --epr-category-label-bg-color: var(--bg-secondary) !important;
+    --epr-search-input-bg-color: var(--bg-primary) !important;
+    --epr-picker-border-color: var(--border-primary) !important;
+    --epr-hover-bg-color: var(--bg-tertiary) !important;
+    --epr-text-color: var(--text-primary) !important;
+    --epr-search-input-text-color: var(--text-primary) !important;
+    --epr-category-icon-active-color: var(--accent) !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border-primary) !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3) !important;
+  }
 }
 
 /* Utility layer */

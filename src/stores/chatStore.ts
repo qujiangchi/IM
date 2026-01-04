@@ -31,7 +31,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     try {
       // 获取用户参与的所有会话
       const { data: memberData } = await supabase
-        .from('members')
+        .from('conversation_members')
         .select('conversation_id')
         .eq('user_id', userId)
 
@@ -54,13 +54,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
         const conversationsWithMeta = await Promise.all(
           conversationsData.map(async (conv) => {
             // 获取最后一条消息
-            const { data: lastMsg } = await supabase
+            const { data: lastMsgArr, error: msgError } = await supabase
               .from('messages')
-              .select('content, created_at')
+              .select('content, sent_at')
               .eq('conversation_id', conv.id)
-              .order('created_at', { ascending: false })
+              .order('sent_at', { ascending: false })
               .limit(1)
-              .single()
+
+            if (msgError) {
+              console.error('[fetchConversations] 获取最后消息失败:', msgError)
+            }
+            const lastMsg = lastMsgArr?.[0]
 
             // 对于 C2C 会话，获取对方用户信息
             let name = conv.name
@@ -69,7 +73,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
             if (conv.type === 'C2C') {
               const { data: otherMember } = await supabase
-                .from('members')
+                .from('conversation_members')
                 .select('user_id')
                 .eq('conversation_id', conv.id)
                 .neq('user_id', userId)
@@ -96,7 +100,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
               avatar_url,
               is_online,
               last_message: lastMsg?.content,
-              last_message_time: lastMsg?.created_at,
+              last_message_time: lastMsg?.sent_at,
               unread_count: 0, // TODO: 实现未读计数
             }
           })
@@ -118,7 +122,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         .from('messages')
         .select('*')
         .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true })
+        .order('sent_at', { ascending: true })
         .limit(100)
 
       if (data) {
@@ -127,8 +131,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
             ...state.messages,
             [conversationId]: data.map(msg => ({
               ...msg,
-              sent_at: msg.created_at,
-              sender_id: msg.user_id,
+              sent_at: msg.sent_at,
+              sender_id: msg.sender_id,
             })),
           },
         }))
@@ -142,24 +146,34 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   sendMessage: async (conversationId: string, content: string, senderId: string) => {
     const tempId = `temp-${Date.now()}`
+    const now = new Date().toISOString()
     const tempMessage: Message = {
       id: tempId,
       content,
       sender_id: senderId,
       conversation_id: conversationId,
-      sent_at: new Date().toISOString(),
+      sent_at: now,
       status: 'sending',
     }
 
-    // 乐观更新
+    // 乐观更新消息
     get().addMessage(tempMessage)
+
+    // 乐观更新会话列表中的最后一条消息
+    set((state) => ({
+      conversations: state.conversations.map(conv =>
+        conv.id === conversationId
+          ? { ...conv, last_message: content, last_message_time: now }
+          : conv
+      ),
+    }))
 
     try {
       const { data, error } = await supabase
         .from('messages')
         .insert({
           content,
-          user_id: senderId,
+          sender_id: senderId,
           conversation_id: conversationId,
         })
         .select()
@@ -167,20 +181,20 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
       if (error) throw error
 
-      // 更新消息状态
+      // 更新消息状态为已发送
       set((state) => ({
         messages: {
           ...state.messages,
           [conversationId]: state.messages[conversationId]?.map(msg =>
             msg.id === tempId
-              ? { ...data, sent_at: data.created_at, sender_id: data.user_id, status: 'sent' as const }
+              ? { ...data, sent_at: data.sent_at, sender_id: data.sender_id, status: 'sent' as const }
               : msg
           ) || [],
         },
       }))
     } catch (error) {
       console.error('发送消息失败:', error)
-      // 标记消息发送失败
+      // 移除发送失败的消息
       set((state) => ({
         messages: {
           ...state.messages,
@@ -193,11 +207,21 @@ export const useChatStore = create<ChatState>((set, get) => ({
   addMessage: (message: Message) => {
     set((state) => {
       const convMessages = state.messages[message.conversation_id] || []
+      // 防止重复消息
+      if (convMessages.some(m => m.id === message.id)) {
+        return state
+      }
       return {
         messages: {
           ...state.messages,
           [message.conversation_id]: [...convMessages, message],
         },
+        // 同时更新会话列表中的最后一条消息
+        conversations: state.conversations.map(conv =>
+          conv.id === message.conversation_id
+            ? { ...conv, last_message: message.content, last_message_time: message.sent_at }
+            : conv
+        ),
       }
     })
   },
@@ -215,38 +239,64 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   createConversation: async (userId: string, friendId: string) => {
+    console.log('[createConversation] 开始创建会话', { userId, friendId })
+
     try {
       // 先检查是否已存在会话
-      const { data: existingMembers } = await supabase
-        .from('members')
+      console.log('[createConversation] 查询用户已有的会话成员关系...')
+      const { data: existingMembers, error: membersError } = await supabase
+        .from('conversation_members')
         .select('conversation_id')
         .eq('user_id', userId)
 
-      if (existingMembers) {
+      if (membersError) {
+        console.error('[createConversation] 查询成员关系失败:', membersError)
+        throw membersError
+      }
+
+      console.log('[createConversation] 用户已有会话数:', existingMembers?.length || 0)
+
+      if (existingMembers && existingMembers.length > 0) {
         for (const member of existingMembers) {
-          const { data: otherMember } = await supabase
-            .from('members')
+          console.log('[createConversation] 检查会话是否包含好友:', member.conversation_id)
+
+          const { data: otherMember, error: otherError } = await supabase
+            .from('conversation_members')
             .select('conversation_id')
             .eq('conversation_id', member.conversation_id)
             .eq('user_id', friendId)
             .single()
 
+          // PGRST116 表示没有找到记录，这是正常的
+          if (otherError && otherError.code !== 'PGRST116') {
+            console.error('[createConversation] 查询好友成员关系失败:', otherError)
+          }
+
           if (otherMember) {
-            // 已存在会话
-            const { data: conv } = await supabase
+            console.log('[createConversation] 找到已存在的会话:', member.conversation_id)
+
+            const { data: conv, error: convError } = await supabase
               .from('conversations')
               .select('*')
               .eq('id', member.conversation_id)
               .eq('type', 'C2C')
               .single()
 
-            if (conv) return conv
+            if (convError) {
+              console.error('[createConversation] 获取会话详情失败:', convError)
+            }
+
+            if (conv) {
+              console.log('[createConversation] 返回已存在的会话:', conv)
+              return conv
+            }
           }
         }
       }
 
       // 创建新会话
-      const { data: newConv, error } = await supabase
+      console.log('[createConversation] 未找到已存在会话，创建新会话...')
+      const { data: newConv, error: createError } = await supabase
         .from('conversations')
         .insert({
           type: 'C2C',
@@ -255,17 +305,35 @@ export const useChatStore = create<ChatState>((set, get) => ({
         .select()
         .single()
 
-      if (error) throw error
+      if (createError) {
+        console.error('[createConversation] 创建会话失败:', createError)
+        throw createError
+      }
+
+      console.log('[createConversation] 新会话创建成功:', newConv)
 
       // 添加成员
-      await supabase.from('members').insert([
+      console.log('[createConversation] 添加会话成员...')
+      const { error: insertMembersError } = await supabase.from('conversation_members').insert([
         { conversation_id: newConv.id, user_id: userId, role: 'admin' },
         { conversation_id: newConv.id, user_id: friendId, role: 'member' },
       ])
 
+      if (insertMembersError) {
+        console.error('[createConversation] 添加成员失败:', insertMembersError)
+        throw insertMembersError
+      }
+
+      console.log('[createConversation] 会话创建完成，返回:', newConv)
       return newConv
-    } catch (error) {
-      console.error('创建会话失败:', error)
+    } catch (error: any) {
+      console.error('[createConversation] 创建会话失败:', {
+        message: error?.message,
+        code: error?.code,
+        details: error?.details,
+        hint: error?.hint,
+        error,
+      })
       return null
     }
   },

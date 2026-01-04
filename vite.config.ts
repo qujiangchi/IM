@@ -14,4 +14,12 @@ export default defineConfig({
     port: 3000,
     open: true,
   },
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: './src/setupTests.ts',
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
+  },
 })

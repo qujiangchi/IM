@@ -95,7 +95,7 @@ export default function ChatPage() {
       </div>
 
       {/* 聊天窗口 */}
-      <div className="flex-1">
+      <div className="flex-1 flex flex-col h-full overflow-hidden">
         {activeConversation ? (
           <ChatWindow
             conversation={{
@@ -113,6 +113,8 @@ export default function ChatPage() {
               }),
               isOwn: msg.sender_id === user?.id,
               status: msg.status,
+              senderName: msg.sender_id === user?.id ? user?.nickname : activeConversation.name,
+              senderAvatar: msg.sender_id === user?.id ? user?.avatar_url : activeConversation.avatar_url,
             }))}
             currentUserId={user?.id || ''}
             onSendMessage={handleSendMessage}
